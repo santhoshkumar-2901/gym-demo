@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ink: #000000;
+    --red: #C8102E;
+    --blood: #8E0B1F;
+    --bone: #F4F2F0;
+    --white: #FFFFFF;
+    --ash: #6E6A68;
+  }
+
+  html {
+    font-family: 'Barlow', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+}
+
+.font-display {
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
+  font-weight: 800;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
