@@ -10,6 +10,10 @@ import { plansRouter } from './routes/plans.js';
 import { paymentsRouter } from './routes/payments.js';
 import { checkinRouter } from './routes/checkin.js';
 import { winbackRouter } from './routes/winback.js';
+import { ownerRouter } from './routes/owner.js';
+import { coachingRouter } from './routes/coaching.js';
+import { memberRouter } from './routes/member.js';
+import { gamificationRouter } from './routes/gamification.js';
 
 export function createApp() {
   const app = express();
@@ -35,6 +39,10 @@ export function createApp() {
   app.use('/api/payments', paymentsRouter);
   app.use('/api/checkin', checkinRouter);
   app.use('/api/winback', winbackRouter);
+  app.use('/api/owner', ownerRouter);
+  app.use('/api/coaching', coachingRouter);
+  app.use('/api/member', memberRouter);
+  app.use('/api/gamification', gamificationRouter);
 
   if (process.env.NODE_ENV === 'production') {
     const __dirname = path.dirname(fileURLToPath(import.meta.url));

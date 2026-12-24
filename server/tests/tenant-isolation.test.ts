@@ -115,6 +115,33 @@ describe('Tenant isolation, RBAC, and CSRF', () => {
     assert.equal(badDatePayment.status, 400);
   });
 
+  it('supports Owner overview, Trainer coaching, Member hub, and Gamification with RBAC', async () => {
+    const ownerA = await login('ironworks', 'owner@ironworks.in', 'owner123');
+    const trainerA = await login('ironworks', 'kabir@ironworks.in', 'trainer123');
+    const memberA = await login('ironworks', 'rohan@ironworks.in', 'member123');
+
+    // Owner overview KPIs
+    const ovRes = await fetch(`${baseUrl}/api/owner/overview`, { headers: { Cookie: ownerA.cookie } });
+    assert.equal(ovRes.status, 200);
+    const ov = (await ovRes.json()) as { kpis: { totalMembers: number; outstandingDuesPaise: number } };
+    assert.ok(ov.kpis.totalMembers >= 4);
+    assert.ok(ov.kpis.outstandingDuesPaise >= 100000);
+
+    // Trainer cannot access /api/owner/overview -> 403
+    const trainerOwnerRes = await fetch(`${baseUrl}/api/owner/overview`, { headers: { Cookie: trainerA.cookie } });
+    assert.equal(trainerOwnerRes.status, 403);
+
+    // Trainer can view workouts & PT sessions
+    const workoutsRes = await fetch(`${baseUrl}/api/coaching/workouts`, { headers: { Cookie: trainerA.cookie } });
+    assert.equal(workoutsRes.status, 200);
+
+    // Member can load fitness hub & gamification overview
+    const hubRes = await fetch(`${baseUrl}/api/member/hub`, { headers: { Cookie: memberA.cookie } });
+    assert.equal(hubRes.status, 200);
+    const gamRes = await fetch(`${baseUrl}/api/gamification/overview`, { headers: { Cookie: memberA.cookie } });
+    assert.equal(gamRes.status, 200);
+  });
+
   it('enforces RBAC for Trainer and Member roles', async () => {
     const trainerA = await login('ironworks', 'kabir@ironworks.in', 'trainer123');
     const memberA = await login('ironworks', 'rohan@ironworks.in', 'member123');

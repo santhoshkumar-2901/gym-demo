@@ -81,6 +81,16 @@ checkinRouter.post(
       const now = new Date();
       const istDate = toIstDateString(now);
 
+      const existingToday = await prisma.attendance.findUnique({
+        where: {
+          gymId_memberId_istDate: {
+            gymId: auth.gymId,
+            memberId: auth.userId,
+            istDate,
+          },
+        },
+      });
+
       const attendance = await prisma.attendance.upsert({
         where: {
           gymId_memberId_istDate: {
@@ -98,6 +108,18 @@ checkinRouter.post(
         },
         update: {},
       });
+
+      if (!existingToday) {
+        await prisma.pointEvent.create({
+          data: {
+            gymId: auth.gymId,
+            memberId: auth.userId,
+            points: 15,
+            reason: 'QR Gym Check-In',
+            istDate,
+          },
+        });
+      }
 
       res.json({
         ok: true,

@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/components/DeskQrPanel.tsx","./src/lib/api.ts","./src/pages/LandingPage.tsx","./src/pages/LoginPage.tsx","./src/pages/MemberDashboard.tsx","./src/pages/StaffDashboard.tsx"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/main.tsx","./src/components/DeskQrPanel.tsx","./src/lib/api.ts","./src/pages/LandingPage.tsx","./src/pages/LoginPage.tsx","./src/pages/MemberDashboard.tsx","./src/pages/OwnerDashboard.tsx","./src/pages/StaffDashboard.tsx","./src/pages/TrainerDashboard.tsx"],"version":"5.9.3"}

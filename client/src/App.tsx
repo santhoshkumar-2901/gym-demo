@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { apiFetch, AuthUser, setCsrfToken } from './lib/api';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
-import { StaffDashboard } from './pages/StaffDashboard';
+import { OwnerDashboard } from './pages/OwnerDashboard';
+import { TrainerDashboard } from './pages/TrainerDashboard';
 import { MemberDashboard } from './pages/MemberDashboard';
 
 export default function App() {
@@ -44,10 +45,13 @@ export default function App() {
   }
 
   if (user) {
-    if (user.role === 'MEMBER') {
-      return <MemberDashboard user={user} onLogout={() => void handleLogout()} />;
+    if (user.role === 'OWNER') {
+      return <OwnerDashboard user={user} onLogout={() => void handleLogout()} />;
     }
-    return <StaffDashboard user={user} onLogout={() => void handleLogout()} />;
+    if (user.role === 'TRAINER') {
+      return <TrainerDashboard user={user} onLogout={() => void handleLogout()} />;
+    }
+    return <MemberDashboard user={user} onLogout={() => void handleLogout()} />;
   }
 
   if (view === 'login') {

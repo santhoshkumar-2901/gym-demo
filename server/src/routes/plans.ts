@@ -53,6 +53,7 @@ const assignMembershipSchema = z.object({
   planId: z.string().min(1),
   startDate: z.string().optional(), // ISO date string
   recordPayment: z.boolean().optional().default(true),
+  paidPaise: z.number().int().min(100).optional(), // optional partial payment
   method: z.enum(['CASH', 'UPI', 'CARD', 'BANK']).optional().default('UPI'),
   reference: z.string().max(120).optional(),
 });
@@ -66,7 +67,7 @@ plansRouter.post('/memberships', async (req, res, next) => {
       return;
     }
 
-    const { memberId, planId, startDate, recordPayment, method, reference } = parsed.data;
+    const { memberId, planId, startDate, recordPayment, paidPaise, method, reference } = parsed.data;
 
     const start = startDate ? new Date(startDate) : new Date();
     if (Number.isNaN(start.getTime())) {
@@ -92,6 +93,7 @@ plansRouter.post('/memberships', async (req, res, next) => {
           gymId: auth.gymId,
           memberId: member.id,
           planId: plan.id,
+          totalPricePaise: plan.pricePaise,
           startDate: start,
           endDate: end,
         },
@@ -99,13 +101,16 @@ plansRouter.post('/memberships', async (req, res, next) => {
 
       let payment = null;
       if (recordPayment) {
+        const count = await tx.payment.count({ where: { gymId: auth.gymId } });
+        const initialAmount = paidPaise ? Math.min(paidPaise, plan.pricePaise) : plan.pricePaise;
         payment = await tx.payment.create({
           data: {
             gymId: auth.gymId,
             memberId: member.id,
             membershipId: membership.id,
-            amountPaise: plan.pricePaise,
+            amountPaise: initialAmount,
             method,
+            receiptNumber: `REC-${String(count + 1).padStart(4, '0')}`,
             reference: reference || null,
           },
         });

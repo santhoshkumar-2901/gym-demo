@@ -67,6 +67,7 @@ paymentsRouter.post('/', async (req, res, next) => {
       return;
     }
 
+    const count = await prisma.payment.count({ where: { gymId: auth.gymId } });
     const payment = await prisma.payment.create({
       data: {
         gymId: auth.gymId,
@@ -74,6 +75,7 @@ paymentsRouter.post('/', async (req, res, next) => {
         membershipId: parsed.data.membershipId || null,
         amountPaise: parsed.data.amountPaise,
         method: parsed.data.method,
+        receiptNumber: `REC-${String(count + 1).padStart(4, '0')}`,
         reference: parsed.data.reference || null,
         paidAt,
       },
