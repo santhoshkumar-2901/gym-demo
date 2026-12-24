@@ -44,7 +44,7 @@ export function createApp() {
   app.use('/api/member', memberRouter);
   app.use('/api/gamification', gamificationRouter);
 
-  if (process.env.NODE_ENV === 'production') {
+  if (process.env.NODE_ENV === 'production' && process.env.VERCEL !== '1') {
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
     const clientDist = path.resolve(__dirname, '../../client/dist');
     app.use(express.static(clientDist));
