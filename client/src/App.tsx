@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { apiFetch, AuthUser, setCsrfToken } from './lib/api';
-import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { OwnerDashboard } from './pages/OwnerDashboard';
 import { TrainerDashboard } from './pages/TrainerDashboard';
@@ -8,7 +7,6 @@ import { MemberDashboard } from './pages/MemberDashboard';
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [view, setView] = useState<'landing' | 'login'>('landing');
   const [checkingSession, setCheckingSession] = useState(true);
 
   useEffect(() => {
@@ -33,7 +31,6 @@ export default function App() {
     }
     setCsrfToken('');
     setUser(null);
-    setView('landing');
   }
 
   if (checkingSession) {
@@ -54,9 +51,5 @@ export default function App() {
     return <MemberDashboard user={user} onLogout={() => void handleLogout()} />;
   }
 
-  if (view === 'login') {
-    return <LoginPage onBack={() => setView('landing')} onSuccess={(u) => setUser(u)} />;
-  }
-
-  return <LandingPage onNavigateLogin={() => setView('login')} />;
+  return <LoginPage onSuccess={(u) => setUser(u)} />;
 }

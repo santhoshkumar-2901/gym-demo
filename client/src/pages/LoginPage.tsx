@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { apiFetch, AuthUser, setCsrfToken } from '../lib/api';
 
 interface LoginPageProps {
-  onBack: () => void;
+  onBack?: () => void;
   onSuccess: (user: AuthUser) => void;
 }
 
@@ -40,20 +40,22 @@ export function LoginPage({ onBack, onSuccess }: LoginPageProps) {
     <div className="min-h-screen bg-[#070709] text-[#FFFFFF] flex flex-col">
       <header className="border-b border-white/10">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3.5 text-xs font-semibold tracking-wider text-white/80 uppercase hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
-          </button>
           <div className="flex items-center gap-2.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#C8102E] font-display text-sm text-white">
               R
             </span>
             <span className="font-display text-xl tracking-wider uppercase">RETAIN</span>
           </div>
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3.5 text-xs font-semibold tracking-wider text-white/80 uppercase hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back
+            </button>
+          )}
         </div>
       </header>
 
