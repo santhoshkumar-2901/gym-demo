@@ -1,0 +1,9 @@
+{
+  "name": "RETAIN — Gym & Fitness",
+  "short_name": "RETAIN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070709",
+  "theme_color": "#C8102E",
+  "orientation": "portrait"
+}

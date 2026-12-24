@@ -37,7 +37,7 @@ export function DashboardShell<T extends string>({
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-white/10 lg:bg-[#070709] lg:text-white">
         <div>
           <div className="flex items-center gap-3 border-b border-white/10 px-6 py-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#C8102E] font-display text-lg tracking-wider text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C8102E] font-display text-lg tracking-wider text-white">
               R
             </div>
             <div className="min-w-0">
@@ -57,7 +57,7 @@ export function DashboardShell<T extends string>({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`flex min-h-[44px] w-full items-center gap-3 rounded-md px-3.5 text-left text-xs font-semibold tracking-wide transition-all ${
+                  className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-left text-xs font-semibold tracking-wide transition-all ${
                     active
                       ? 'bg-[#C8102E] text-white shadow-sm'
                       : 'text-white/65 hover:bg-white/5 hover:text-white'
@@ -72,7 +72,7 @@ export function DashboardShell<T extends string>({
         </div>
 
         <div className="border-t border-white/10 p-4">
-          <div className="flex items-center justify-between gap-2 rounded-md bg-white/5 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2.5">
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-white">{user.name}</p>
               <p className="truncate text-[11px] text-white/50">{user.gymSlug}</p>
@@ -81,7 +81,7 @@ export function DashboardShell<T extends string>({
               type="button"
               onClick={onLogout}
               aria-label="Sign out"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -91,29 +91,41 @@ export function DashboardShell<T extends string>({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile Header & Scrollable Pill Nav */}
-        <header className="sticky top-0 z-30 border-b border-black/8 bg-[#F4F2F0]/90 backdrop-blur-md lg:hidden">
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
+        {/* Native-Style Mobile App Top Bar */}
+        <header className="sticky top-0 z-30 border-b border-black/8 bg-[#FFFFFF]/90 px-4 py-3 backdrop-blur-lg lg:hidden">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#C8102E] font-display text-base text-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C8102E] font-display text-base text-white shadow-sm">
                 R
               </div>
               <div className="min-w-0">
-                <p className="truncate font-display text-lg uppercase">{title}</p>
-                <p className="text-[10px] font-bold tracking-widest text-[#C8102E] uppercase">{roleLabel}</p>
+                <p className="truncate font-display text-lg leading-tight uppercase">{title}</p>
+                <p className="text-[10px] font-bold tracking-widest text-[#C8102E] uppercase">
+                  {roleLabel} · {user.name.split(' ')[0]}
+                </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onLogout}
               aria-label="Sign out"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-black/10 bg-white px-3 text-xs font-semibold text-[#070709]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/10 bg-[#F4F2F0] text-[#070709] active:scale-95 transition-transform"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Sign out
+              <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-          <nav className="flex gap-1.5 overflow-x-auto px-4 pb-3" aria-label="Mobile navigation">
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 pt-5 pb-28 sm:px-8 lg:py-8 lg:pb-10">
+          {children}
+        </main>
+
+        {/* Native-Style Fixed Mobile Bottom Tab Bar */}
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-[#FFFFFF]/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-lg lg:hidden"
+          aria-label="Mobile bottom navigation"
+        >
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -122,23 +134,23 @@ export function DashboardShell<T extends string>({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                    active
-                      ? 'bg-[#070709] text-white'
-                      : 'bg-white text-[#6E6A68] border border-black/8'
+                  className={`flex min-h-[52px] min-w-[68px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-[10px] font-bold tracking-wide transition-all active:scale-95 ${
+                    active ? 'text-[#C8102E]' : 'text-[#6E6A68]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {item.label}
+                  <span
+                    className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                      active ? 'bg-[#C8102E]/12 text-[#C8102E]' : ''
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="truncate max-w-[64px]">{item.label.split(' ')[0]}</span>
                 </button>
               );
             })}
-          </nav>
-        </header>
-
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-8 lg:py-8">
-          {children}
-        </main>
+          </div>
+        </nav>
       </div>
     </div>
   );
