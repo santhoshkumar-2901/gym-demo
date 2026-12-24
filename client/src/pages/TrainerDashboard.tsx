@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Calendar, Dumbbell, FileText, LogOut, QrCode, Users, Utensils } from 'lucide-react';
+import { Calendar, Dumbbell, FileText, QrCode, Users, Utensils } from 'lucide-react';
 import { apiFetch, AuthUser } from '../lib/api';
+import { DashboardShell, NavItem } from '../components/DashboardShell';
 import { DeskQrPanel } from '../components/DeskQrPanel';
 
 type TrainerTab = 'dashboard' | 'members' | 'workouts' | 'diets' | 'sessions' | 'qr';
@@ -9,7 +10,6 @@ interface AssignedMember {
   id: string;
   name: string;
   phone: string;
-  latestMembership: { planName: string; endDateIst: string } | null;
   lastVisitIst: string | null;
 }
 
@@ -40,15 +40,12 @@ interface PtSessionRow {
 interface MemberProgress {
   id: string;
   name: string;
-  heightCm: number | null;
   currentWeightKg: number | null;
   targetWeightKg: number | null;
   fitnessGoal: string | null;
   ptBalance: number;
-  measurements: { id: string; istDate: string; weightKg: number; waistCm: number | null }[];
-  personalRecords: { id: string; exercise: string; valueLabel: string; istDate: string }[];
+  personalRecords: { id: string; exercise: string; valueLabel: string }[];
   workoutLogs: { id: string; istDate: string; assignment: { workoutPlan: { title: string } } }[];
-  notesForMember: { id: string; body: string; createdAt: string }[];
 }
 
 export function TrainerDashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
@@ -64,7 +61,6 @@ export function TrainerDashboard({ user, onLogout }: { user: AuthUser; onLogout:
   const [sessions, setSessions] = useState<PtSessionRow[]>([]);
   const [selectedProgress, setSelectedProgress] = useState<MemberProgress | null>(null);
 
-  // Forms
   const [noteBody, setNoteBody] = useState('');
   const [newWorkout, setNewWorkout] = useState({ title: '', goal: 'Strength', exerciseName: '', sets: '4', reps: '10' });
   const [assignWorkout, setAssignWorkout] = useState<{ planId: string; memberIds: string[] }>({ planId: '', memberIds: [] });
@@ -117,7 +113,7 @@ export function TrainerDashboard({ user, onLogout }: { user: AuthUser; onLogout:
     }
   }
 
-  const navItems: { id: TrainerTab; label: string; icon: typeof Users }[] = [
+  const navItems: NavItem<TrainerTab>[] = [
     { id: 'dashboard', label: 'Dashboard', icon: FileText },
     { id: 'members', label: 'My Members', icon: Users },
     { id: 'workouts', label: 'Workout Plans', icon: Dumbbell },
@@ -127,387 +123,334 @@ export function TrainerDashboard({ user, onLogout }: { user: AuthUser; onLogout:
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F2F0] text-[#000000]">
-      <header className="border-b border-black/10 bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <div className="flex items-center gap-3">
-            <span className="inline-block h-5 w-1.5 bg-[#C8102E]" aria-hidden="true" />
-            <div>
-              <span className="font-display text-2xl tracking-wider uppercase">{user.gymName}</span>
-              <span className="ml-2.5 rounded-[2px] bg-[#F4F2F0] px-2 py-0.5 text-[11px] font-bold tracking-wider text-[#6E6A68] uppercase">
-                TRAINER
-              </span>
+    <DashboardShell
+      user={user}
+      roleLabel="Coach Workspace"
+      navItems={navItems}
+      activeTab={tab}
+      onSelectTab={setTab}
+      onLogout={onLogout}
+    >
+      <div>
+        <p className="text-[11px] font-bold tracking-[0.18em] text-[#C8102E] uppercase">Coaching Operations</p>
+        <h1 className="font-display text-3xl tracking-tight uppercase sm:text-4xl">
+          {navItems.find((n) => n.id === tab)?.label}
+        </h1>
+      </div>
+
+      {error && <div role="alert" className="rounded-lg border border-[#C8102E]/40 bg-[#C8102E]/10 px-4 py-3 text-sm text-[#8E0B1F]">{error}</div>}
+      {notice && <div className="rounded-lg border border-emerald-600/30 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</div>}
+
+      {loading ? (
+        <div className="surface-card p-10 text-center text-sm text-[#6E6A68]">Loading coaching workspace...</div>
+      ) : (
+        <>
+          {tab === 'dashboard' && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="surface-card p-5">
+                <p className="text-xs font-semibold text-[#6E6A68] uppercase">Assigned Members</p>
+                <p className="font-display mt-2 text-4xl tabular-nums">{members.length}</p>
+              </div>
+              <div className="surface-card p-5">
+                <p className="text-xs font-semibold text-[#6E6A68] uppercase">Workout / Diet Plans</p>
+                <p className="font-display mt-2 text-4xl tabular-nums">{workouts.length} / {diets.length}</p>
+              </div>
+              <div className="surface-card border-l-4 border-l-[#C8102E] p-5">
+                <p className="text-xs font-semibold text-[#C8102E] uppercase">Scheduled PT Sessions</p>
+                <p className="font-display mt-2 text-4xl text-[#C8102E] tabular-nums">
+                  {sessions.filter((s) => s.status === 'SCHEDULED').length}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-medium text-[#6E6A68]">{user.name}</span>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-black/15 px-3 py-1.5 text-xs font-semibold uppercase hover:border-black"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Sign out
-            </button>
-          </div>
-        </div>
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 sm:px-8" aria-label="Trainer sections">
-          {navItems.map((n) => {
-            const Icon = n.icon;
-            return (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => setTab(n.id)}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 text-xs font-bold tracking-wider uppercase ${
-                  tab === n.id ? 'border-[#C8102E] text-[#000000]' : 'border-transparent text-[#6E6A68] hover:text-[#000000]'
-                }`}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {n.label}
-              </button>
-            );
-          })}
-        </nav>
-      </header>
+          )}
 
-      <main className="mx-auto max-w-7xl space-y-6 px-5 py-6 sm:px-8">
-        {error && <div role="alert" className="rounded-[2px] border border-[#C8102E] bg-[#C8102E]/10 px-4 py-3 text-sm text-[#8E0B1F]">{error}</div>}
-        {notice && <div className="rounded-[2px] border border-emerald-700 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</div>}
-
-        {loading ? (
-          <div className="rounded-[2px] border border-black/10 bg-white p-8 text-center text-sm text-[#6E6A68]">Loading coaching workspace...</div>
-        ) : (
-          <>
-            {tab === 'dashboard' && (
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="rounded-[2px] border border-black/10 bg-white p-5">
-                  <p className="text-xs font-semibold tracking-wider text-[#6E6A68] uppercase">Assigned Members</p>
-                  <p className="font-display mt-2 text-4xl tabular-nums">{members.length}</p>
-                </div>
-                <div className="rounded-[2px] border border-black/10 bg-white p-5">
-                  <p className="text-xs font-semibold tracking-wider text-[#6E6A68] uppercase">Workout / Diet Plans</p>
-                  <p className="font-display mt-2 text-4xl tabular-nums">{workouts.length} / {diets.length}</p>
-                </div>
-                <div className="rounded-[2px] border border-black/10 bg-white p-5">
-                  <p className="text-xs font-semibold tracking-wider text-[#6E6A68] uppercase">Scheduled PT Sessions</p>
-                  <p className="font-display mt-2 text-4xl text-[#C8102E] tabular-nums">
-                    {sessions.filter((s) => s.status === 'SCHEDULED').length}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {tab === 'members' && (
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="rounded-[2px] border border-black/10 bg-white p-5 lg:col-span-5">
-                  <h2 className="font-display text-2xl uppercase">Assigned Members ({members.length})</h2>
-                  <div className="mt-4 divide-y divide-black/10">
-                    {members.map((m) => (
-                      <div key={m.id} className="flex items-center justify-between py-3">
-                        <div>
-                          <p className="font-semibold">{m.name}</p>
-                          <p className="text-xs text-[#6E6A68] tabular-nums">{m.phone} · Last visit: {m.lastVisitIst || 'Never'}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void openProgress(m.id)}
-                          className="min-h-[38px] rounded-[2px] border border-black/20 px-3 text-xs font-semibold hover:border-black"
-                        >
-                          View Profile
-                        </button>
+          {tab === 'members' && (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="surface-card p-6 lg:col-span-5">
+                <h2 className="font-display text-2xl uppercase">Assigned ({members.length})</h2>
+                <div className="mt-4 divide-y divide-black/6">
+                  {members.map((m) => (
+                    <div key={m.id} className="flex items-center justify-between py-3">
+                      <div>
+                        <p className="text-sm font-semibold">{m.name}</p>
+                        <p className="text-xs text-[#6E6A68] tabular-nums">Last visit: {m.lastVisitIst || 'Never'}</p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-[2px] border border-black/10 bg-white p-5 lg:col-span-7">
-                  {!selectedProgress ? (
-                    <p className="text-sm text-[#6E6A68]">Select an assigned member to view their fitness profile, progress, and coaching notes.</p>
-                  ) : (
-                    <div className="space-y-5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-3">
-                        <div>
-                          <h3 className="font-display text-2xl uppercase">{selectedProgress.name}</h3>
-                          <p className="text-xs text-[#6E6A68]">
-                            Goal: {selectedProgress.fitnessGoal || 'Not set'} · Weight: {selectedProgress.currentWeightKg ?? '—'} kg → Target: {selectedProgress.targetWeightKg ?? '—'} kg
-                          </p>
-                        </div>
-                        <span className="rounded-[2px] bg-[#C8102E]/10 px-2.5 py-1 text-xs font-bold text-[#C8102E] tabular-nums">
-                          PT Balance: {selectedProgress.ptBalance}
-                        </span>
-                      </div>
-
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div>
-                          <h4 className="text-xs font-bold uppercase text-[#6E6A68]">Recent Workouts ({selectedProgress.workoutLogs.length})</h4>
-                          <ul className="mt-2 space-y-1 text-xs">
-                            {selectedProgress.workoutLogs.slice(0, 5).map((l) => (
-                              <li key={l.id} className="tabular-nums">{l.istDate} — {l.assignment.workoutPlan.title}</li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-bold uppercase text-[#6E6A68]">Personal Records</h4>
-                          <ul className="mt-2 space-y-1 text-xs">
-                            {selectedProgress.personalRecords.slice(0, 5).map((p) => (
-                              <li key={p.id}>{p.exercise}: <strong>{p.valueLabel}</strong></li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-
-                      <form
-                        onSubmit={(e: FormEvent) => {
-                          e.preventDefault();
-                          void runAction(async () => {
-                            await apiFetch(`/api/members/${selectedProgress.id}/notes`, {
-                              method: 'POST',
-                              body: JSON.stringify({ body: noteBody }),
-                            });
-                            setNoteBody('');
-                            await openProgress(selectedProgress.id);
-                          }, 'Coaching note saved.');
-                        }}
-                        className="space-y-2 border-t border-black/10 pt-4"
-                      >
-                        <textarea rows={2} required aria-label="Coaching note" placeholder="Add coaching note..." value={noteBody} onChange={(e) => setNoteBody(e.target.value)} className="w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] p-2.5 text-sm" />
-                        <button type="submit" disabled={submitting} className="min-h-[40px] rounded-[2px] bg-black px-4 text-xs font-bold text-white uppercase">
-                          Save Coaching Note
-                        </button>
-                      </form>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {tab === 'workouts' && (
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="space-y-4 lg:col-span-7">
-                  {workouts.map((w) => (
-                    <div key={w.id} className="rounded-[2px] border border-black/10 bg-white p-5">
-                      <h3 className="font-display text-2xl uppercase">{w.title}</h3>
-                      <p className="text-xs text-[#6E6A68]">Goal: {w.goal} · Active on {w.assignments.length} member(s)</p>
-                      <ul className="mt-3 space-y-1 text-xs">
-                        {w.exercises.map((ex, i) => (
-                          <li key={i}>{ex.name} — {ex.sets} × {ex.reps}</li>
-                        ))}
-                      </ul>
+                      <button type="button" onClick={() => void openProgress(m.id)} className="min-h-[36px] rounded-md border border-black/15 px-3 text-xs font-semibold hover:border-black">
+                        Open
+                      </button>
                     </div>
                   ))}
                 </div>
-
-                <div className="space-y-6 lg:col-span-5">
-                  <form
-                    onSubmit={(e: FormEvent) => {
-                      e.preventDefault();
-                      void runAction(async () => {
-                        await apiFetch('/api/coaching/workouts', {
-                          method: 'POST',
-                          body: JSON.stringify({
-                            title: newWorkout.title,
-                            goal: newWorkout.goal,
-                            exercises: [{ name: newWorkout.exerciseName, sets: Number(newWorkout.sets), reps: newWorkout.reps, restSec: 60 }],
-                          }),
-                        });
-                        setNewWorkout({ title: '', goal: 'Strength', exerciseName: '', sets: '4', reps: '10' });
-                      }, 'Workout plan created.');
-                    }}
-                    className="rounded-[2px] border border-black/10 bg-white p-5 space-y-3"
-                  >
-                    <h3 className="font-display text-xl uppercase">Create Workout Plan</h3>
-                    <input type="text" required aria-label="Workout title" placeholder="Plan title (e.g. Push Day A)" value={newWorkout.title} onChange={(e) => setNewWorkout({ ...newWorkout, title: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                    <input type="text" required aria-label="Primary exercise" placeholder="Exercise (e.g. Incline Dumbbell Press)" value={newWorkout.exerciseName} onChange={(e) => setNewWorkout({ ...newWorkout, exerciseName: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                    <div className="grid grid-cols-2 gap-3">
-                      <input type="number" required aria-label="Sets" placeholder="Sets" value={newWorkout.sets} onChange={(e) => setNewWorkout({ ...newWorkout, sets: e.target.value })} className="min-h-[42px] rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                      <input type="text" required aria-label="Reps" placeholder="Reps (e.g. 8-12)" value={newWorkout.reps} onChange={(e) => setNewWorkout({ ...newWorkout, reps: e.target.value })} className="min-h-[42px] rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                    </div>
-                    <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-[2px] bg-black text-xs font-bold text-white uppercase">Create Plan</button>
-                  </form>
-
-                  <form
-                    onSubmit={(e: FormEvent) => {
-                      e.preventDefault();
-                      void runAction(async () => {
-                        await apiFetch('/api/coaching/workouts/assign', { method: 'POST', body: JSON.stringify(assignWorkout) });
-                        setAssignWorkout({ planId: '', memberIds: [] });
-                      }, 'Workout plan assigned (history preserved).');
-                    }}
-                    className="rounded-[2px] border border-black/10 bg-white p-5 space-y-3"
-                  >
-                    <h3 className="font-display text-xl uppercase">Assign to Members</h3>
-                    <select required aria-label="Workout plan" value={assignWorkout.planId} onChange={(e) => setAssignWorkout({ ...assignWorkout, planId: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm">
-                      <option value="">Select workout plan...</option>
-                      {workouts.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
-                    </select>
-                    <div className="space-y-1.5 max-h-40 overflow-y-auto border border-black/10 p-2 rounded-[2px]">
-                      {members.map((m) => (
-                        <label key={m.id} className="flex items-center gap-2 text-xs">
-                          <input
-                            type="checkbox"
-                            checked={assignWorkout.memberIds.includes(m.id)}
-                            onChange={(e) =>
-                              setAssignWorkout((p) => ({
-                                ...p,
-                                memberIds: e.target.checked ? [...p.memberIds, m.id] : p.memberIds.filter((id) => id !== m.id),
-                              }))
-                            }
-                          />
-                          {m.name}
-                        </label>
-                      ))}
-                    </div>
-                    <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-[2px] bg-[#C8102E] text-xs font-bold text-white uppercase">Assign Plan</button>
-                  </form>
-                </div>
               </div>
-            )}
 
-            {tab === 'diets' && (
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="space-y-4 lg:col-span-7">
-                  {diets.map((d) => (
-                    <div key={d.id} className="rounded-[2px] border border-black/10 bg-white p-5">
-                      <h3 className="font-display text-2xl uppercase">{d.title}</h3>
-                      <p className="text-xs text-[#6E6A68]">{d.calories ? `${d.calories} kcal · ` : ''}Active on {d.assignments.length} member(s)</p>
-                      <ul className="mt-3 space-y-1 text-xs">
-                        {d.meals.map((m, i) => <li key={i}><strong>{m.time} ({m.label}):</strong> {m.items}</li>)}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-                <div className="space-y-6 lg:col-span-5">
-                  <form
-                    onSubmit={(e: FormEvent) => {
-                      e.preventDefault();
-                      void runAction(async () => {
-                        await apiFetch('/api/coaching/diets', {
-                          method: 'POST',
-                          body: JSON.stringify({
-                            title: newDiet.title,
-                            calories: Number(newDiet.calories),
-                            meals: [{ time: newDiet.mealTime, label: newDiet.mealLabel, items: newDiet.mealItems }],
-                          }),
-                        });
-                        setNewDiet({ title: '', calories: '2200', mealTime: '08:00 AM', mealLabel: 'Breakfast', mealItems: '' });
-                      }, 'Diet plan created.');
-                    }}
-                    className="rounded-[2px] border border-black/10 bg-white p-5 space-y-3"
-                  >
-                    <h3 className="font-display text-xl uppercase">Create Diet Plan</h3>
-                    <input type="text" required aria-label="Diet title" placeholder="Diet title" value={newDiet.title} onChange={(e) => setNewDiet({ ...newDiet, title: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                    <input type="number" aria-label="Daily calories" placeholder="Calories" value={newDiet.calories} onChange={(e) => setNewDiet({ ...newDiet, calories: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                    <input type="text" required aria-label="Meal items" placeholder="Sample meal (e.g. 4 Egg Whites + Oats)" value={newDiet.mealItems} onChange={(e) => setNewDiet({ ...newDiet, mealItems: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                    <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-[2px] bg-black text-xs font-bold text-white uppercase">Create Diet</button>
-                  </form>
-
-                  <form
-                    onSubmit={(e: FormEvent) => {
-                      e.preventDefault();
-                      void runAction(async () => {
-                        await apiFetch('/api/coaching/diets/assign', { method: 'POST', body: JSON.stringify(assignDiet) });
-                        setAssignDiet({ planId: '', memberIds: [] });
-                      }, 'Diet plan assigned.');
-                    }}
-                    className="rounded-[2px] border border-black/10 bg-white p-5 space-y-3"
-                  >
-                    <h3 className="font-display text-xl uppercase">Assign Diet</h3>
-                    <select required aria-label="Diet plan" value={assignDiet.planId} onChange={(e) => setAssignDiet({ ...assignDiet, planId: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm">
-                      <option value="">Select diet plan...</option>
-                      {diets.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-                    </select>
-                    <div className="space-y-1.5 max-h-36 overflow-y-auto border border-black/10 p-2 rounded-[2px]">
-                      {members.map((m) => (
-                        <label key={m.id} className="flex items-center gap-2 text-xs">
-                          <input
-                            type="checkbox"
-                            checked={assignDiet.memberIds.includes(m.id)}
-                            onChange={(e) =>
-                              setAssignDiet((p) => ({
-                                ...p,
-                                memberIds: e.target.checked ? [...p.memberIds, m.id] : p.memberIds.filter((id) => id !== m.id),
-                              }))
-                            }
-                          />
-                          {m.name}
-                        </label>
-                      ))}
-                    </div>
-                    <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-[2px] bg-[#C8102E] text-xs font-bold text-white uppercase">Assign Diet</button>
-                  </form>
-                </div>
-              </div>
-            )}
-
-            {tab === 'sessions' && (
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="rounded-[2px] border border-black/10 bg-white p-5 lg:col-span-7">
-                  <h2 className="font-display text-2xl uppercase">PT Sessions ({sessions.length})</h2>
-                  <div className="mt-4 divide-y divide-black/10">
-                    {sessions.map((s) => (
-                      <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                        <div>
-                          <p className="font-semibold">{s.member.name} <span className="text-xs text-[#6E6A68]">(PT bal: {s.member.ptBalance})</span></p>
-                          <p className="text-xs text-[#6E6A68] tabular-nums">{new Date(s.scheduledAt).toLocaleString()} · {s.status}</p>
-                        </div>
-                        {s.status === 'SCHEDULED' && (
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void runAction(async () => {
-                                  await apiFetch(`/api/coaching/sessions/${s.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'COMPLETED' }) });
-                                }, 'Session completed (PT balance updated).')
-                              }
-                              className="min-h-[36px] rounded-[2px] bg-emerald-700 px-3 text-xs font-bold text-white uppercase"
-                            >
-                              Complete
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void runAction(async () => {
-                                  await apiFetch(`/api/coaching/sessions/${s.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'MISSED' }) });
-                                }, 'Session marked missed.')
-                              }
-                              className="min-h-[36px] rounded-[2px] border border-black/20 px-3 text-xs font-semibold uppercase"
-                            >
-                              Missed
-                            </button>
-                          </div>
-                        )}
+              <div className="surface-card p-6 lg:col-span-7">
+                {!selectedProgress ? (
+                  <p className="text-sm text-[#6E6A68]">Select an assigned member to inspect their progress and add coaching notes.</p>
+                ) : (
+                  <div className="space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/8 pb-3">
+                      <div>
+                        <h3 className="font-display text-2xl uppercase">{selectedProgress.name}</h3>
+                        <p className="text-xs text-[#6E6A68]">
+                          Goal: {selectedProgress.fitnessGoal || 'Not set'} · Weight: {selectedProgress.currentWeightKg ?? '—'} kg → {selectedProgress.targetWeightKg ?? '—'} kg
+                        </p>
                       </div>
-                    ))}
+                      <span className="rounded-full bg-[#C8102E]/10 px-3 py-1 text-xs font-bold text-[#C8102E] tabular-nums">
+                        PT Balance: {selectedProgress.ptBalance}
+                      </span>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <h4 className="text-xs font-bold uppercase text-[#6E6A68]">Recent Workouts</h4>
+                        <ul className="mt-2 space-y-1 text-xs">
+                          {selectedProgress.workoutLogs.slice(0, 5).map((l) => (
+                            <li key={l.id} className="tabular-nums">{l.istDate} — {l.assignment.workoutPlan.title}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold uppercase text-[#6E6A68]">Personal Records</h4>
+                        <ul className="mt-2 space-y-1 text-xs">
+                          {selectedProgress.personalRecords.slice(0, 5).map((p) => (
+                            <li key={p.id}>{p.exercise}: <strong>{p.valueLabel}</strong></li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <form
+                      onSubmit={(e: FormEvent) => {
+                        e.preventDefault();
+                        void runAction(async () => {
+                          await apiFetch(`/api/members/${selectedProgress.id}/notes`, { method: 'POST', body: JSON.stringify({ body: noteBody }) });
+                          setNoteBody('');
+                          await openProgress(selectedProgress.id);
+                        }, 'Coaching note saved.');
+                      }}
+                      className="space-y-2 border-t border-black/8 pt-4"
+                    >
+                      <textarea rows={2} required aria-label="Coaching note" placeholder="Add coaching note..." value={noteBody} onChange={(e) => setNoteBody(e.target.value)} className="input-modern py-2.5" />
+                      <button type="submit" disabled={submitting} className="min-h-[40px] rounded-md bg-[#070709] px-4 text-xs font-bold text-white uppercase">Save Note</button>
+                    </form>
                   </div>
-                </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {tab === 'workouts' && (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-7">
+                {workouts.map((w) => (
+                  <div key={w.id} className="surface-card p-5">
+                    <h3 className="font-display text-2xl uppercase">{w.title}</h3>
+                    <p className="text-xs text-[#6E6A68]">Goal: {w.goal} · Active on {w.assignments.length} member(s)</p>
+                    <ul className="mt-3 space-y-1.5 text-xs">
+                      {w.exercises.map((ex, i) => (
+                        <li key={i} className="flex justify-between rounded bg-[#F4F2F0] px-3 py-1.5">
+                          <span className="font-semibold">{ex.name}</span>
+                          <span className="tabular-nums">{ex.sets} × {ex.reps}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-6 lg:col-span-5">
+                <form
+                  onSubmit={(e: FormEvent) => {
+                    e.preventDefault();
+                    void runAction(async () => {
+                      await apiFetch('/api/coaching/workouts', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          title: newWorkout.title,
+                          goal: newWorkout.goal,
+                          exercises: [{ name: newWorkout.exerciseName, sets: Number(newWorkout.sets), reps: newWorkout.reps, restSec: 60 }],
+                        }),
+                      });
+                      setNewWorkout({ title: '', goal: 'Strength', exerciseName: '', sets: '4', reps: '10' });
+                    }, 'Workout plan created.');
+                  }}
+                  className="surface-card p-5 space-y-3"
+                >
+                  <h3 className="font-display text-xl uppercase">Create Workout Plan</h3>
+                  <input type="text" required aria-label="Workout title" placeholder="Plan title" value={newWorkout.title} onChange={(e) => setNewWorkout({ ...newWorkout, title: e.target.value })} className="input-modern" />
+                  <input type="text" required aria-label="Exercise" placeholder="Exercise name" value={newWorkout.exerciseName} onChange={(e) => setNewWorkout({ ...newWorkout, exerciseName: e.target.value })} className="input-modern" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <input type="number" required aria-label="Sets" placeholder="Sets" value={newWorkout.sets} onChange={(e) => setNewWorkout({ ...newWorkout, sets: e.target.value })} className="input-modern" />
+                    <input type="text" required aria-label="Reps" placeholder="Reps" value={newWorkout.reps} onChange={(e) => setNewWorkout({ ...newWorkout, reps: e.target.value })} className="input-modern" />
+                  </div>
+                  <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-md bg-[#070709] text-xs font-bold text-white uppercase">Create Plan</button>
+                </form>
 
                 <form
                   onSubmit={(e: FormEvent) => {
                     e.preventDefault();
                     void runAction(async () => {
-                      await apiFetch('/api/coaching/sessions', { method: 'POST', body: JSON.stringify(newSession) });
-                      setNewSession({ memberId: '', scheduledAt: '', notes: '' });
-                    }, 'PT session scheduled.');
+                      await apiFetch('/api/coaching/workouts/assign', { method: 'POST', body: JSON.stringify(assignWorkout) });
+                      setAssignWorkout({ planId: '', memberIds: [] });
+                    }, 'Workout plan assigned.');
                   }}
-                  className="rounded-[2px] border border-black/10 bg-white p-5 space-y-3 lg:col-span-5 h-fit"
+                  className="surface-card p-5 space-y-3"
                 >
-                  <h3 className="font-display text-xl uppercase">Schedule PT Session</h3>
-                  <select required aria-label="Member" value={newSession.memberId} onChange={(e) => setNewSession({ ...newSession, memberId: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm">
-                    <option value="">Select member...</option>
-                    {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  <h3 className="font-display text-xl uppercase">Assign to Members</h3>
+                  <select required aria-label="Workout plan" value={assignWorkout.planId} onChange={(e) => setAssignWorkout({ ...assignWorkout, planId: e.target.value })} className="input-modern">
+                    <option value="">Select workout plan...</option>
+                    {workouts.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
                   </select>
-                  <input type="datetime-local" required aria-label="Date and time" value={newSession.scheduledAt} onChange={(e) => setNewSession({ ...newSession, scheduledAt: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                  <input type="text" aria-label="Session focus" placeholder="Focus notes" value={newSession.notes} onChange={(e) => setNewSession({ ...newSession, notes: e.target.value })} className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm" />
-                  <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-[2px] bg-[#C8102E] text-xs font-bold text-white uppercase">Schedule</button>
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto rounded-md border border-black/10 p-2.5">
+                    {members.map((m) => (
+                      <label key={m.id} className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={assignWorkout.memberIds.includes(m.id)}
+                          onChange={(e) =>
+                            setAssignWorkout((p) => ({
+                              ...p,
+                              memberIds: e.target.checked ? [...p.memberIds, m.id] : p.memberIds.filter((id) => id !== m.id),
+                            }))
+                          }
+                        />
+                        {m.name}
+                      </label>
+                    ))}
+                  </div>
+                  <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-md bg-[#C8102E] text-xs font-bold text-white uppercase">Assign Plan</button>
                 </form>
               </div>
-            )}
+            </div>
+          )}
 
-            {tab === 'qr' && <DeskQrPanel />}
-          </>
-        )}
-      </main>
-    </div>
+          {tab === 'diets' && (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-7">
+                {diets.map((d) => (
+                  <div key={d.id} className="surface-card p-5">
+                    <h3 className="font-display text-2xl uppercase">{d.title}</h3>
+                    <p className="text-xs text-[#6E6A68]">{d.calories ? `${d.calories} kcal · ` : ''}Active on {d.assignments.length} member(s)</p>
+                    <ul className="mt-3 space-y-1.5 text-xs">
+                      {d.meals.map((m, i) => (
+                        <li key={i} className="rounded bg-[#F4F2F0] px-3 py-1.5">
+                          <strong>{m.time} ({m.label}):</strong> {m.items}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-6 lg:col-span-5">
+                <form
+                  onSubmit={(e: FormEvent) => {
+                    e.preventDefault();
+                    void runAction(async () => {
+                      await apiFetch('/api/coaching/diets', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          title: newDiet.title,
+                          calories: Number(newDiet.calories),
+                          meals: [{ time: newDiet.mealTime, label: newDiet.mealLabel, items: newDiet.mealItems }],
+                        }),
+                      });
+                      setNewDiet({ title: '', calories: '2200', mealTime: '08:00 AM', mealLabel: 'Breakfast', mealItems: '' });
+                    }, 'Diet plan created.');
+                  }}
+                  className="surface-card p-5 space-y-3"
+                >
+                  <h3 className="font-display text-xl uppercase">Create Diet Plan</h3>
+                  <input type="text" required aria-label="Diet title" placeholder="Diet title" value={newDiet.title} onChange={(e) => setNewDiet({ ...newDiet, title: e.target.value })} className="input-modern" />
+                  <input type="number" aria-label="Calories" placeholder="Calories" value={newDiet.calories} onChange={(e) => setNewDiet({ ...newDiet, calories: e.target.value })} className="input-modern" />
+                  <input type="text" required aria-label="Meal items" placeholder="Meal items" value={newDiet.mealItems} onChange={(e) => setNewDiet({ ...newDiet, mealItems: e.target.value })} className="input-modern" />
+                  <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-md bg-[#070709] text-xs font-bold text-white uppercase">Create Diet</button>
+                </form>
+
+                <form
+                  onSubmit={(e: FormEvent) => {
+                    e.preventDefault();
+                    void runAction(async () => {
+                      await apiFetch('/api/coaching/diets/assign', { method: 'POST', body: JSON.stringify(assignDiet) });
+                      setAssignDiet({ planId: '', memberIds: [] });
+                    }, 'Diet plan assigned.');
+                  }}
+                  className="surface-card p-5 space-y-3"
+                >
+                  <h3 className="font-display text-xl uppercase">Assign Diet</h3>
+                  <select required aria-label="Diet plan" value={assignDiet.planId} onChange={(e) => setAssignDiet({ ...assignDiet, planId: e.target.value })} className="input-modern">
+                    <option value="">Select diet plan...</option>
+                    {diets.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+                  </select>
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto rounded-md border border-black/10 p-2.5">
+                    {members.map((m) => (
+                      <label key={m.id} className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={assignDiet.memberIds.includes(m.id)}
+                          onChange={(e) =>
+                            setAssignDiet((p) => ({
+                              ...p,
+                              memberIds: e.target.checked ? [...p.memberIds, m.id] : p.memberIds.filter((id) => id !== m.id),
+                            }))
+                          }
+                        />
+                        {m.name}
+                      </label>
+                    ))}
+                  </div>
+                  <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-md bg-[#C8102E] text-xs font-bold text-white uppercase">Assign Diet</button>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {tab === 'sessions' && (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="surface-card p-6 lg:col-span-7">
+                <h2 className="font-display text-2xl uppercase">PT Sessions ({sessions.length})</h2>
+                <div className="mt-4 divide-y divide-black/6">
+                  {sessions.map((s) => (
+                    <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                      <div>
+                        <p className="font-semibold">{s.member.name} <span className="text-xs text-[#6E6A68]">(PT bal: {s.member.ptBalance})</span></p>
+                        <p className="text-xs text-[#6E6A68] tabular-nums">{new Date(s.scheduledAt).toLocaleString()} · {s.status}</p>
+                      </div>
+                      {s.status === 'SCHEDULED' && (
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => void runAction(async () => { await apiFetch(`/api/coaching/sessions/${s.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'COMPLETED' }) }); }, 'Session completed.')} className="min-h-[36px] rounded-md bg-emerald-700 px-3 text-xs font-bold text-white uppercase">Complete</button>
+                          <button type="button" onClick={() => void runAction(async () => { await apiFetch(`/api/coaching/sessions/${s.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'MISSED' }) }); }, 'Marked missed.')} className="min-h-[36px] rounded-md border border-black/15 px-3 text-xs font-semibold uppercase">Missed</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <form
+                onSubmit={(e: FormEvent) => {
+                  e.preventDefault();
+                  void runAction(async () => {
+                    await apiFetch('/api/coaching/sessions', { method: 'POST', body: JSON.stringify(newSession) });
+                    setNewSession({ memberId: '', scheduledAt: '', notes: '' });
+                  }, 'PT session scheduled.');
+                }}
+                className="surface-card p-6 space-y-3 lg:col-span-5 h-fit"
+              >
+                <h3 className="font-display text-xl uppercase">Schedule PT Session</h3>
+                <select required aria-label="Member" value={newSession.memberId} onChange={(e) => setNewSession({ ...newSession, memberId: e.target.value })} className="input-modern">
+                  <option value="">Select member...</option>
+                  {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select>
+                <input type="datetime-local" required aria-label="Date and time" value={newSession.scheduledAt} onChange={(e) => setNewSession({ ...newSession, scheduledAt: e.target.value })} className="input-modern" />
+                <input type="text" aria-label="Session focus" placeholder="Focus notes" value={newSession.notes} onChange={(e) => setNewSession({ ...newSession, notes: e.target.value })} className="input-modern" />
+                <button type="submit" disabled={submitting} className="min-h-[44px] w-full rounded-md bg-[#C8102E] text-xs font-bold text-white uppercase">Schedule</button>
+              </form>
+            </div>
+          )}
+
+          {tab === 'qr' && <DeskQrPanel />}
+        </>
+      )}
+    </DashboardShell>
   );
 }
