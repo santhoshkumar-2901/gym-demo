@@ -71,22 +71,25 @@ export function LoginPage({ onBack, onSuccess }: LoginPageProps) {
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => void submitLogin('ironworks', 'owner@ironworks.in', 'owner123')}
-                className="min-h-[40px] rounded-[2px] border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/85 hover:border-[#C8102E] hover:text-white"
+                className="min-h-[40px] rounded-[2px] border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/85 hover:border-[#C8102E] hover:text-white disabled:opacity-50"
               >
                 Owner Demo
               </button>
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => void submitLogin('ironworks', 'kabir@ironworks.in', 'trainer123')}
-                className="min-h-[40px] rounded-[2px] border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/85 hover:border-[#C8102E] hover:text-white"
+                className="min-h-[40px] rounded-[2px] border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/85 hover:border-[#C8102E] hover:text-white disabled:opacity-50"
               >
                 Trainer Demo
               </button>
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => void submitLogin('ironworks', 'rohan@ironworks.in', 'member123')}
-                className="min-h-[40px] rounded-[2px] border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/85 hover:border-[#C8102E] hover:text-white"
+                className="min-h-[40px] rounded-[2px] border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/85 hover:border-[#C8102E] hover:text-white disabled:opacity-50"
               >
                 Member Demo
               </button>

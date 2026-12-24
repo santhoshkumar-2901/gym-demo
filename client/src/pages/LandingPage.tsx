@@ -37,16 +37,12 @@ export function LandingPage({ onNavigateLogin }: { onNavigateLogin?: () => void 
       });
       if (res.ok) {
         setSubmitted(true);
-      } else if (res.status === 404 || res.status >= 500) {
-        // Phase 1 fallback when backend is not yet mounted
-        setSubmitted(true);
       } else {
         const data = await res.json().catch(() => null);
         setError(data?.error || 'Could not submit request. Please check your details.');
       }
     } catch {
-      // Phase 1 static preview fallback
-      setSubmitted(true);
+      setError('Unable to reach server. Please try again shortly.');
     } finally {
       setSubmitting(false);
     }
@@ -89,7 +85,7 @@ export function LandingPage({ onNavigateLogin }: { onNavigateLogin?: () => void 
                 <p className="mb-4 text-xs font-semibold tracking-[0.22em] text-[#C8102E] uppercase">
                   Gym Retention &amp; Win-Back
                 </p>
-                <h1 className="font-display text-[clamp(3.75rem,11vw,9.5rem)] leading-[0.86] tracking-[-0.02em] uppercase select-none">
+                <h1 className="font-display text-[clamp(3.75rem,11vw,9.5rem)] leading-[0.86] tracking-[-0.02em] uppercase">
                   <span className="block text-[#FFFFFF]">SEE WHO&apos;S</span>
                   <span className="block text-[#FFFFFF]">ABOUT TO</span>
                   <span className="block text-[#C8102E]">QUIT.</span>
@@ -226,7 +222,7 @@ export function LandingPage({ onNavigateLogin }: { onNavigateLogin?: () => void 
                       value={form.gymName}
                       onChange={(e) => setForm({ ...form, gymName: e.target.value })}
                       placeholder="Ironworks Fitness"
-                      className="mt-2 min-h-[46px] w-full rounded-[2px] border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-[#C8102E] focus:outline-none"
+                      className="mt-2 min-h-[46px] w-full rounded-[2px] border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/55 focus:border-[#C8102E] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -240,7 +236,7 @@ export function LandingPage({ onNavigateLogin }: { onNavigateLogin?: () => void 
                       value={form.ownerName}
                       onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
                       placeholder="Aarav Mehta"
-                      className="mt-2 min-h-[46px] w-full rounded-[2px] border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-[#C8102E] focus:outline-none"
+                      className="mt-2 min-h-[46px] w-full rounded-[2px] border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/55 focus:border-[#C8102E] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -257,7 +253,7 @@ export function LandingPage({ onNavigateLogin }: { onNavigateLogin?: () => void 
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       placeholder="+91 98765 43210"
-                      className="mt-2 min-h-[46px] w-full rounded-[2px] border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-[#C8102E] focus:outline-none"
+                      className="mt-2 min-h-[46px] w-full rounded-[2px] border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/55 focus:border-[#C8102E] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -270,7 +266,7 @@ export function LandingPage({ onNavigateLogin }: { onNavigateLogin?: () => void 
                       value={form.city}
                       onChange={(e) => setForm({ ...form, city: e.target.value })}
                       placeholder="Bengaluru"
-                      className="mt-2 min-h-[46px] w-full rounded-[2px] border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-[#C8102E] focus:outline-none"
+                      className="mt-2 min-h-[46px] w-full rounded-[2px] border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-white/55 focus:border-[#C8102E] focus:outline-none"
                     />
                   </div>
                 </div>

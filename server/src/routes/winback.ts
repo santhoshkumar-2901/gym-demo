@@ -10,7 +10,7 @@ import {
   evaluateFollowUpOutcome,
   WinBackRulesConfig,
 } from '../lib/winback.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { rateLimit, requireAuth, requireRole } from '../middleware/auth.js';
 
 export const winbackRouter = Router();
 
@@ -177,7 +177,7 @@ const createFollowUpSchema = z.object({
   message: z.string().trim().min(1).max(1000),
 });
 
-winbackRouter.post('/follow-ups', async (req, res, next) => {
+winbackRouter.post('/follow-ups', rateLimit('follow_ups', 60, 60_000), async (req, res, next) => {
   try {
     const auth = req.auth!;
     const parsed = createFollowUpSchema.safeParse(req.body);

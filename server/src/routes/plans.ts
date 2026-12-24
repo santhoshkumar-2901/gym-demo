@@ -53,7 +53,6 @@ const assignMembershipSchema = z.object({
   planId: z.string().min(1),
   startDate: z.string().optional(), // ISO date string
   recordPayment: z.boolean().optional().default(true),
-  amountPaise: z.number().int().min(0).optional(),
   method: z.enum(['CASH', 'UPI', 'CARD', 'BANK']).optional().default('UPI'),
   reference: z.string().max(120).optional(),
 });
@@ -67,7 +66,13 @@ plansRouter.post('/memberships', async (req, res, next) => {
       return;
     }
 
-    const { memberId, planId, startDate, recordPayment, amountPaise, method, reference } = parsed.data;
+    const { memberId, planId, startDate, recordPayment, method, reference } = parsed.data;
+
+    const start = startDate ? new Date(startDate) : new Date();
+    if (Number.isNaN(start.getTime())) {
+      res.status(400).json({ error: 'Invalid startDate' });
+      return;
+    }
 
     const [member, plan] = await Promise.all([
       prisma.user.findFirst({ where: { id: memberId, gymId: auth.gymId, role: Role.MEMBER } }),
@@ -79,7 +84,6 @@ plansRouter.post('/memberships', async (req, res, next) => {
       return;
     }
 
-    const start = startDate ? new Date(startDate) : new Date();
     const end = new Date(start.getTime() + plan.durationDays * 24 * 60 * 60 * 1000);
 
     const result = await prisma.$transaction(async (tx) => {
@@ -100,7 +104,7 @@ plansRouter.post('/memberships', async (req, res, next) => {
             gymId: auth.gymId,
             memberId: member.id,
             membershipId: membership.id,
-            amountPaise: amountPaise ?? plan.pricePaise,
+            amountPaise: plan.pricePaise,
             method,
             reference: reference || null,
           },

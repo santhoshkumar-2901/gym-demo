@@ -82,6 +82,37 @@ describe('Tenant isolation, RBAC, and CSRF', () => {
       }),
     });
     assert.equal(crossFollowUp.status, 404);
+
+    // Gym A tries to assign Gym B owner as trainer on Gym A member -> 400
+    const rohan = dataA.members.find((m) => m.name === 'Rohan Kulkarni');
+    assert.ok(rohan);
+    const crossTrainerAssign = await fetch(`${baseUrl}/api/members/${rohan.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: ownerA.cookie,
+        'X-CSRF-Token': ownerA.csrfToken,
+      },
+      body: JSON.stringify({ assignedTrainerId: ownerB.user.id }),
+    });
+    assert.equal(crossTrainerAssign.status, 400);
+
+    // Invalid paidAt date on payment returns 400 instead of 500
+    const badDatePayment = await fetch(`${baseUrl}/api/payments`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: ownerA.cookie,
+        'X-CSRF-Token': ownerA.csrfToken,
+      },
+      body: JSON.stringify({
+        memberId: rohan.id,
+        amountPaise: 100000,
+        method: 'UPI',
+        paidAt: 'not-a-date',
+      }),
+    });
+    assert.equal(badDatePayment.status, 400);
   });
 
   it('enforces RBAC for Trainer and Member roles', async () => {

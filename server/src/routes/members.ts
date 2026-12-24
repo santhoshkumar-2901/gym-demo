@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Role } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { hashPassword } from '../lib/crypto.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { rateLimit, requireAuth, requireRole } from '../middleware/auth.js';
 import { toIstDateString } from '../lib/ist.js';
 
 export const membersRouter = Router();
@@ -146,7 +146,7 @@ const importCsvSchema = z.object({
   csv: z.string().min(1).max(200_000),
 });
 
-membersRouter.post('/import-csv', requireRole(Role.OWNER), async (req, res, next) => {
+membersRouter.post('/import-csv', requireRole(Role.OWNER), rateLimit('csv_import', 10, 60_000), async (req, res, next) => {
   try {
     const auth = req.auth!;
     const parsed = importCsvSchema.safeParse(req.body);
@@ -162,6 +162,10 @@ membersRouter.post('/import-csv', requireRole(Role.OWNER), async (req, res, next
 
     if (lines.length === 0) {
       res.status(400).json({ error: 'CSV is empty' });
+      return;
+    }
+    if (lines.length > 501) {
+      res.status(400).json({ error: 'CSV import is limited to 500 rows per batch.' });
       return;
     }
 
@@ -279,6 +283,16 @@ membersRouter.patch('/:id', requireRole(Role.OWNER), async (req, res, next) => {
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid update payload' });
       return;
+    }
+
+    if (parsed.data.assignedTrainerId) {
+      const trainer = await prisma.user.findFirst({
+        where: { id: parsed.data.assignedTrainerId, gymId: auth.gymId, role: Role.TRAINER },
+      });
+      if (!trainer) {
+        res.status(400).json({ error: 'Assigned trainer not found in this gym' });
+        return;
+      }
     }
 
     const existing = await prisma.user.findFirst({

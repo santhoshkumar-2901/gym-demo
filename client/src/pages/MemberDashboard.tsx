@@ -15,16 +15,18 @@ export function MemberDashboard({ user, onLogout }: { user: AuthUser; onLogout: 
   const [data, setData] = useState<MemberCheckinData | null>(null);
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   async function loadMe() {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await apiFetch<MemberCheckinData>('/api/checkin/me');
       setData(res);
     } catch (err) {
-      setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Failed to load profile' });
+      setLoadError(err instanceof Error ? err.message : 'Failed to load profile');
     } finally {
       setLoading(false);
     }
@@ -57,10 +59,10 @@ export function MemberDashboard({ user, onLogout }: { user: AuthUser; onLogout: 
   return (
     <div className="min-h-screen bg-[#F4F2F0] text-[#000000]">
       <header className="border-b border-black/10 bg-[#FFFFFF]">
-        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3.5">
-          <div>
-            <span className="font-display text-xl tracking-wider uppercase">{user.gymName}</span>
-            <p className="text-xs text-[#6E6A68]">{user.name}</p>
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-3.5">
+          <div className="min-w-0">
+            <span className="block truncate font-display text-xl tracking-wider uppercase">{user.gymName}</span>
+            <p className="truncate text-xs text-[#6E6A68]">{user.name}</p>
           </div>
           <button
             type="button"
@@ -77,6 +79,17 @@ export function MemberDashboard({ user, onLogout }: { user: AuthUser; onLogout: 
         {loading ? (
           <div className="rounded-[2px] border border-black/10 bg-white p-6 text-sm text-[#6E6A68]">
             Loading your training pass...
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="rounded-[2px] border border-[#C8102E] bg-[#C8102E]/10 p-6 space-y-3">
+            <p className="text-sm font-medium text-[#8E0B1F]">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => void loadMe()}
+              className="min-h-[44px] rounded-[2px] bg-[#C8102E] px-4 text-xs font-bold text-white uppercase"
+            >
+              Retry
+            </button>
           </div>
         ) : (
           <>

@@ -51,6 +51,22 @@ paymentsRouter.post('/', async (req, res, next) => {
       return;
     }
 
+    if (parsed.data.membershipId) {
+      const membership = await prisma.membership.findFirst({
+        where: { id: parsed.data.membershipId, gymId: auth.gymId, memberId: member.id },
+      });
+      if (!membership) {
+        res.status(404).json({ error: 'Membership not found for this member' });
+        return;
+      }
+    }
+
+    const paidAt = parsed.data.paidAt ? new Date(parsed.data.paidAt) : new Date();
+    if (Number.isNaN(paidAt.getTime())) {
+      res.status(400).json({ error: 'Invalid paidAt date' });
+      return;
+    }
+
     const payment = await prisma.payment.create({
       data: {
         gymId: auth.gymId,
@@ -59,7 +75,7 @@ paymentsRouter.post('/', async (req, res, next) => {
         amountPaise: parsed.data.amountPaise,
         method: parsed.data.method,
         reference: parsed.data.reference || null,
-        paidAt: parsed.data.paidAt ? new Date(parsed.data.paidAt) : new Date(),
+        paidAt,
       },
     });
 

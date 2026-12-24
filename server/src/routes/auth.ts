@@ -103,7 +103,12 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
 authRouter.post('/logout', requireAuth, async (req, res, next) => {
   try {
     await prisma.session.delete({ where: { id: req.auth!.sessionId } }).catch(() => {});
-    res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+    res.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+    });
     res.json({ ok: true });
   } catch (err) {
     next(err);

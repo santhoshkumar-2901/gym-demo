@@ -93,6 +93,13 @@ export function rateLimit(keyPrefix: string, maxRequests: number, windowMs: numb
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const key = `${keyPrefix}:${ip}`;
     const now = Date.now();
+
+    if (rateBuckets.size > 1000) {
+      for (const [k, v] of rateBuckets) {
+        if (v.resetAt <= now) rateBuckets.delete(k);
+      }
+    }
+
     const bucket = rateBuckets.get(key);
 
     if (!bucket || bucket.resetAt <= now) {

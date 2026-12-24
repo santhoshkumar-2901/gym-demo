@@ -86,6 +86,8 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [messageDrafts, setMessageDrafts] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -128,6 +130,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
 
   useEffect(() => {
     setError(null);
+    setLoading(true);
     void (async () => {
       try {
         await loadToday();
@@ -135,6 +138,8 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
         if (isOwner) await loadMoney();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+      } finally {
+        setLoading(false);
       }
     })();
   }, [isOwner]);
@@ -166,6 +171,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
   async function handleCreateMember(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setSubmitting(true);
     try {
       await apiFetch('/api/members', {
         method: 'POST',
@@ -177,6 +183,8 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
       await loadToday();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add member');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -304,7 +312,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
           <button
             type="button"
             onClick={() => setTab('today')}
-            className={`inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 text-xs font-bold tracking-wider uppercase ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 text-xs font-bold tracking-wider uppercase ${
               tab === 'today' ? 'border-[#C8102E] text-[#000000]' : 'border-transparent text-[#6E6A68] hover:text-[#000000]'
             }`}
           >
@@ -359,7 +367,12 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
         )}
 
         {/* TAB 1: TODAY'S LIST */}
-        {tab === 'today' && (
+        {tab === 'today' && loading && (
+          <div className="rounded-[2px] border border-black/10 bg-[#FFFFFF] p-8 text-center text-sm text-[#6E6A68]">
+            Loading today&apos;s list...
+          </div>
+        )}
+        {tab === 'today' && !loading && (
           <>
             <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-[2px] border border-black/10 bg-[#FFFFFF] p-5">
@@ -399,7 +412,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   key={f}
                   type="button"
                   onClick={() => setFilterFlag(f)}
-                  className={`min-h-[38px] rounded-[2px] border px-3.5 text-xs font-bold tracking-wider uppercase ${
+                  className={`min-h-[44px] rounded-[2px] border px-3.5 text-xs font-bold tracking-wider uppercase ${
                     filterFlag === f
                       ? 'border-[#000000] bg-[#000000] text-[#FFFFFF]'
                       : 'border-black/15 bg-[#FFFFFF] text-[#6E6A68] hover:text-[#000000]'
@@ -511,7 +524,10 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   {isOwner ? 'All Members' : 'Assigned Members'} ({members.length})
                 </h2>
                 <div className="mt-4 divide-y divide-black/10">
-                  {members.map((m) => (
+                  {members.length === 0 ? (
+                    <p className="py-4 text-sm text-[#6E6A68]">No members found.</p>
+                  ) : (
+                    members.map((m) => (
                     <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <div>
                         <p className="font-semibold">{m.name}</p>
@@ -543,7 +559,8 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                         )}
                       </div>
                     </div>
-                  ))}
+                  ))
+                  )}
                 </div>
               </div>
 
@@ -553,6 +570,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   <textarea
                     rows={3}
                     required
+                    aria-label="Trainer note"
                     value={noteBody}
                     onChange={(e) => setNoteBody(e.target.value)}
                     placeholder="Knee soreness, prefers morning sessions..."
@@ -584,6 +602,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   <input
                     type="text"
                     required
+                    aria-label="Member full name"
                     placeholder="Full name"
                     value={newMember.name}
                     onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
@@ -592,6 +611,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   <input
                     type="tel"
                     required
+                    aria-label="Member WhatsApp phone"
                     placeholder="WhatsApp phone"
                     value={newMember.phone}
                     onChange={(e) => setNewMember({ ...newMember, phone: e.target.value })}
@@ -599,6 +619,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   />
                   <input
                     type="email"
+                    aria-label="Member email"
                     placeholder="Email (optional)"
                     value={newMember.email}
                     onChange={(e) => setNewMember({ ...newMember, email: e.target.value })}
@@ -606,9 +627,10 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   />
                   <button
                     type="submit"
-                    className="min-h-[44px] w-full rounded-[2px] bg-[#C8102E] text-xs font-bold tracking-wider text-white uppercase hover:bg-[#8E0B1F]"
+                    disabled={submitting}
+                    className="min-h-[44px] w-full rounded-[2px] bg-[#C8102E] text-xs font-bold tracking-wider text-white uppercase hover:bg-[#8E0B1F] disabled:opacity-50"
                   >
-                    Create Member
+                    {submitting ? 'Saving...' : 'Create Member'}
                   </button>
                 </form>
 
@@ -618,6 +640,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   <textarea
                     rows={4}
                     required
+                    aria-label="CSV member rows"
                     placeholder={'name,phone,email\nPriya Nair,9811111109,priya@gym.in'}
                     value={csvText}
                     onChange={(e) => setCsvText(e.target.value)}
@@ -644,6 +667,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                 <input
                   type="text"
                   required
+                  aria-label="Plan name"
                   placeholder="Plan name (e.g. Monthly)"
                   value={newPlan.name}
                   onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
@@ -654,6 +678,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                     type="number"
                     required
                     min={1}
+                    aria-label="Plan duration in days"
                     placeholder="Days"
                     value={newPlan.durationDays}
                     onChange={(e) => setNewPlan({ ...newPlan, durationDays: e.target.value })}
@@ -663,6 +688,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                     type="number"
                     required
                     min={1}
+                    aria-label="Plan price in rupees"
                     placeholder="Price (₹)"
                     value={newPlan.priceRupees}
                     onChange={(e) => setNewPlan({ ...newPlan, priceRupees: e.target.value })}
@@ -681,6 +707,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                 <h3 className="font-display text-xl uppercase">Assign Plan &amp; Record Payment</h3>
                 <select
                   required
+                  aria-label="Select member"
                   value={assignForm.memberId}
                   onChange={(e) => setAssignForm({ ...assignForm, memberId: e.target.value })}
                   className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm"
@@ -694,6 +721,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                 </select>
                 <select
                   required
+                  aria-label="Select plan"
                   value={assignForm.planId}
                   onChange={(e) => setAssignForm({ ...assignForm, planId: e.target.value })}
                   className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm"
@@ -706,6 +734,7 @@ export function StaffDashboard({ user, onLogout }: { user: AuthUser; onLogout: (
                   ))}
                 </select>
                 <select
+                  aria-label="Payment method"
                   value={assignForm.method}
                   onChange={(e) => setAssignForm({ ...assignForm, method: e.target.value })}
                   className="min-h-[42px] w-full rounded-[2px] border border-black/15 bg-[#F4F2F0] px-3 text-sm"
